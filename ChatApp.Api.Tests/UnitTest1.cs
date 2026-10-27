@@ -1,23 +1,27 @@
-﻿using Xunit;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Xunit;
 
 namespace ChatApp.Api.Tests;
 
 public class UnitTest1
 {
     [Fact]
-    public void ValidMessageRequest_ContainsUserAndText()
+    public async Task RootEndpoint_ReturnsRunningStatus()
     {
-        // Arrange
-        var user = "Mayank";
-        var text = "Hello ChatApp";
+        await using var factory =
+            new WebApplicationFactory<Program>();
 
-        // Act
-        var request = new TestMessageRequest(user, text);
+        using var client = factory.CreateClient();
 
-        // Assert
-        Assert.Equal("Mayank", request.User);
-        Assert.Equal("Hello ChatApp", request.Text);
+        var response = await client.GetAsync("/");
+
+        Assert.Equal(
+            System.Net.HttpStatusCode.OK,
+            response.StatusCode);
+
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains("ChatApp API", body);
+        Assert.Contains("Running", body);
     }
-
-    private record TestMessageRequest(string User, string Text);
 }
