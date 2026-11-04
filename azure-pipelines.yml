@@ -1,0 +1,44 @@
+
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+  - stage: Build
+    displayName: 'Build and Test'
+    jobs:
+      - job: BuildAndTest
+        displayName: 'Build ChatApp'
+        steps:
+          - task: UseDotNet@2
+            displayName: 'Install .NET 10 SDK'
+            inputs:
+              packageType: 'sdk'
+              version: '10.0.x'
+
+          - script: dotnet --info
+            displayName: 'Verify .NET SDK'
+
+          - script: dotnet restore ChatApp.slnx
+            displayName: 'Restore NuGet Packages'
+
+          - script: dotnet build ChatApp.slnx --configuration $(buildConfiguration) --no-restore
+            displayName: 'Build Solution'
+
+          - script: dotnet test ChatApp.slnx --configuration $(buildConfiguration) --no-build --logger trx
+            displayName: 'Run Unit Tests'
+
+          - script: dotnet publish ChatApp.Api/ChatApp.Api.csproj --configuration $(buildConfiguration) --no-build --output $(Build.ArtifactStagingDirectory)/app
+            displayName: 'Publish Application'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Build Artifact'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/app'
+              artifact: 'chatapp-drop'
+              publishLocation: 'pipeline'
